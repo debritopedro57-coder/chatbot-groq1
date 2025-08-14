@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>lorensius ndare</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        fontFamily: {
+          sans: ['Inter', 'sans-serif'],
+        },
+        extend: {
+          colors: {
+            primary: '#6366f1',
+            secondary: '#a855f7',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="min-h-screen flex justify-center items-center bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 p-4 transition-all duration-500 font-sans">
+
+  <div class="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-3xl shadow-2xl overflow-hidden">
+    
+    <!-- Header -->
+    <div class="flex justify-between items-center px-6 py-4 bg-gradient-to-r from-primary to-secondary text-white">
+      <h1 class="text-xl font-semibold">🤖 Chatbot Groq</h1>
+      <button id="theme-toggle" class="text-lg bg-white/20 px-3 py-1 rounded-lg hover:bg-white/30 backdrop-blur transition">
+        🌙
+      </button>
+    </div>
+
+    <!-- Chat Box -->
+    <div id="chat-box" class="h-[60vh] overflow-y-auto px-5 py-4 space-y-4 bg-gray-50 dark:bg-gray-900 transition-colors">
+      <!-- Chat messages will be appended here -->
+    </div>
+
+    <!-- Input Section -->
+    <div class="flex gap-3 items-center border-t border-gray-200 dark:border-gray-700 px-5 py-4 bg-gray-100 dark:bg-gray-800">
+      <input id="user-input" type="text" placeholder="Ketik pesan Anda..." class="flex-1 px-4 py-2 text-sm rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary focus:outline-none" />
+      <button id="send-btn" class="px-5 py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-xl shadow-md hover:scale-105 transition text-sm">
+        Kirim
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center text-sm text-gray-600 dark:text-gray-400 pb-4">
+      Dibuat oleh <strong class="text-gray-800 dark:text-white font-semibold">Lorensius Ndare</strong>
+    </div>
+  </div>
+
+  <script>
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+      themeToggle.textContent = document.documentElement.classList.contains('dark') ? '🌞' : '🌙';
+    });
+
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    function sendMessage() {
+      const message = userInput.value.trim();
+      if (!message) return;
+
+      appendMessage('user', message);
+      userInput.value = '';
+
+      fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message }),
+      })
+        .then(response => response.json())
+        .then(data => {
+          if (data.error) {
+            appendMessage('bot', 'Error: ' + data.error);
+          } else {
+            appendMessage('bot', data.response);
+          }
+        })
+        .catch(error => {
+          appendMessage('bot', 'Error: ' + error.message);
+        });
+    }
+
+    function appendMessage(sender, text) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex items-start space-x-3 ' + (sender === 'user' ? 'justify-end' : 'justify-start');
+
+      const bubble = document.createElement('div');
+      bubble.className =
+        'p-3 max-w-[80%] rounded-2xl text-sm leading-relaxed shadow-md animate-fade-in ' +
+        (sender === 'user'
+          ? 'bg-gradient-to-r from-green-400 to-emerald-500 text-white rounded-br-none'
+          : 'bg-gradient-to-br from-gray-200 to-gray-300 dark:from-gray-700 dark:to-gray-600 text-gray-900 dark:text-gray-100 rounded-bl-none');
+
+      bubble.textContent = text;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold ' +
+        (sender === 'user' ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-600');
+      avatar.textContent = sender === 'user' ? '👤' : '🤖';
+
+      if (sender === 'user') {
+        wrapper.appendChild(bubble);
+        wrapper.appendChild(avatar);
+      } else {
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(bubble);
+      }
+
+      chatBox.appendChild(wrapper);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+  </script>
+
+  <style>
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fade-in 0.3s ease-in-out;
+    }
+  </style>
+
+</body>
+</html>
